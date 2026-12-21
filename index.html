@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HSK 1 (Lessons 1–6) — Official Exam Format Simulator</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --brand: #1d4ed8;
+      --brand-soft: #eff6ff;
+      --ok: #059669;
+      --bad: #dc2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    header {
+      position: sticky; top: 0; z-index: 40;
+      background: #0f172a; color: #fff;
+      padding: 12px 20px;
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      box-shadow: 0 2px 8px rgba(15,23,42,.18);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .tag { background: #2563eb; font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 6px; }
+    header h1 { font-size: 17px; font-weight: 700; }
+    .hdr-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .pill-btn {
+      background: #1e293b; color: #e2e8f0; border: 1px solid #475569;
+      padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .pill-btn.active { background: #0284c7; border-color: #0284c7; color: #fff; }
+    .timer {
+      background: #1e293b; color: #38bdf8; border: 1px solid #334155;
+      padding: 6px 12px; border-radius: 8px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums;
+    }
+    .wrap { max-width: 980px; margin: 22px auto; padding: 0 14px; }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      padding: 24px; box-shadow: 0 3px 12px rgba(15,23,42,.04);
+    }
+    .hidden { display: none !important; }
+    .grid-main { display: grid; grid-template-columns: 1fr 250px; gap: 18px; align-items: start; }
+    @media (max-width: 820px) { .grid-main { grid-template-columns: 1fr; } }
+
+    .part-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+      padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--line);
+    }
+    .part-title { font-size: 15px; font-weight: 800; color: #1e3a8a; }
+    .q-meta { font-size: 13px; color: var(--muted); font-weight: 700; }
+
+    .audio-card {
+      background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 12px;
+      padding: 14px 16px; margin-bottom: 18px;
+    }
+    .audio-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn-audio {
+      background: #0284c7; color: #fff; border: none; border-radius: 8px;
+      padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .btn-audio.ghost { background: #fff; color: #0369a1; border: 1px solid #7dd3fc; }
+    .wave {
+      flex: 1; min-width: 140px; height: 28px; display: flex; align-items: center; gap: 3px; padding: 0 6px;
+    }
+    .wave span {
+      display: block; width: 4px; border-radius: 3px; background: #0284c7; opacity: .45;
+      height: 10px; transition: height .2s;
+    }
+    .audio-card.playing .wave span { opacity: 1; animation: pulse 0.8s infinite ease-in-out; }
+    .audio-card.playing .wave span:nth-child(2n) { animation-delay: .18s; }
+    .audio-card.playing .wave span:nth-child(3n) { animation-delay: .35s; }
+    @keyframes pulse { 0%,100%{height:7px} 50%{height:24px} }
+    .script-panel {
+      margin-top: 10px; padding-top: 10px; border-top: 1px dashed #7dd3fc;
+      font-size: 15px; display: none;
+    }
+    .script-panel.show { display: block; }
+    .py { color: #0284c7; font-size: 13px; font-weight: 600; }
+    body.no-pinyin .py { display: none; }
+
+    /* Part 1: 3 vertical photo cards (A, B, C) */
+    .pic-stack { display: flex; flex-direction: column; gap: 14px; max-width: 480px; margin: 0 auto; }
+    .pic-choice {
+      position: relative; border: 2.5px solid var(--line); border-radius: 14px; overflow: hidden;
+      cursor: pointer; background: #fff; transition: .15s; box-shadow: 0 2px 8px rgba(15,23,42,.06);
+    }
+    .pic-choice:hover { border-color: #93c5fd; transform: translateY(-1px); }
+    .pic-choice.selected { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(29,78,216,.2); }
+    .pic-badge {
+      position: absolute; top: 10px; left: 10px; z-index: 2;
+      width: 30px; height: 30px; border-radius: 50%; background: rgba(15,23,42,.86); color: #fff;
+      font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,.25);
+    }
+    .pic-choice.selected .pic-badge { background: var(--brand); }
+
+    /* Part 2 & Part 4: 5-picture gallery (A-E) */
+    .gallery-5 {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px;
+    }
+    @media (max-width: 600px) { .gallery-5 { grid-template-columns: repeat(2, 1fr); } }
+    .gallery-tile {
+      position: relative; border: 2px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff;
+      box-shadow: 0 2px 6px rgba(15,23,42,.05);
+    }
+    .gallery-tile.used { border-color: #0284c7; }
+    .tile-letter {
+      position: absolute; top: 8px; left: 8px; z-index: 2;
+      width: 26px; height: 26px; border-radius: 50%; background: rgba(15,23,42,.86); color: #fff;
+      font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    }
+
+    .match-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .match-row {
+      border: 1.5px solid var(--line); border-radius: 10px; padding: 12px; background: #f8fafc;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .match-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .mini-play {
+      background: #0284c7; color: #fff; border: none; border-radius: 7px;
+      padding: 6px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .letter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .lpill {
+      width: 34px; height: 34px; border-radius: 8px; border: 1.5px solid var(--line);
+      background: #fff; font-weight: 800; font-size: 13px; cursor: pointer;
+    }
+    .lpill.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+
+    .stem-box {
+      background: #f8fafc; border: 1px solid var(--line); border-radius: 12px;
+      padding: 16px 18px; margin-bottom: 16px;
+    }
+    .stem-zh { font-size: 21px; font-weight: 800; white-space: pre-line; }
+    .opts { display: flex; flex-direction: column; gap: 10px; }
+    .opt {
+      display: flex; align-items: center; gap: 12px; padding: 12px 15px;
+      border: 1.5px solid var(--line); border-radius: 10px; cursor: pointer; background: #fff;
+    }
+    .opt:hover { border-color: #93c5fd; background: #f8fafc; }
+    .opt.selected { border-color: var(--brand); background: var(--brand-soft); }
+    .opt-key {
+      width: 28px; height: 28px; border-radius: 50%; background: #e2e8f0; color: #0f172a;
+      font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .opt.selected .opt-key { background: var(--brand); color: #fff; }
+
+    .nav-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line);
+    }
+    .btn-pri {
+      background: var(--brand); color: #fff; border: none; border-radius: 10px;
+      padding: 11px 20px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .btn-sec {
+      background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 10px;
+      padding: 10px 16px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .side h3 { font-size: 13px; font-weight: 800; margin-bottom: 8px; color: #334155; }
+    .side-lbl { font-size: 11px; font-weight: 700; color: var(--muted); margin: 10px 0 5px; text-transform: uppercase; }
+    .nav-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .nav-item {
+      height: 34px; border-radius: 7px; border: 1px solid var(--line); background: #fff;
+      font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .nav-item.cur { border-color: var(--brand); box-shadow: 0 0 0 2px rgba(29,78,216,.25); }
+    .nav-item.done { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+
+    .banner {
+      background: linear-gradient(135deg, #0f172a, #1d4ed8); color: #fff;
+      border-radius: 12px; padding: 22px; margin-bottom: 20px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px;
+    }
+    .review-card {
+      border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 12px;
+    }
+    .review-card.ok { border-left: 5px solid var(--ok); }
+    .review-card.bad { border-left: 5px solid var(--bad); }
+    .exp { background: #f8fafc; border-radius: 8px; padding: 10px 12px; margin-top: 8px; font-size: 13px; color: #334155; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="tag">HSK 1 • L1–L6</span>
+    <h1>Official Format Mock Test (Lessons 1–6)</h1>
+  </div>
+  <div class="hdr-controls">
+    <button id="pinyinBtn" class="pill-btn active" type="button" onclick="togglePinyin()">Pinyin: ON</button>
+    <div id="timerBox" class="timer hidden">⏱ <span id="timerTxt">30:00</span></div>
+  </div>
+</header>
+
+<div id="errBanner" class="hidden" style="background:#fef2f2;color:#991b1b;border:1px solid #fecaca;padding:12px 16px;margin:12px auto;max-width:980px;border-radius:10px;font-size:13px;font-weight:700;"></div>
+<div class="wrap">
+  <div id="startCard" class="card">
+    <h2 style="font-size:23px; font-weight:800; margin-bottom:6px;">HSK 1 (Lessons 1–6) — Complete Visual & Audio Test</h2>
+    <p style="color:var(--muted); margin-bottom:18px;">
+      Lessons 1–6 cover: greetings, names/nationality, food & drink, studying Chinese, <strong>这/那 (this/that)</strong>,
+      <strong>会说汉语 (can speak Chinese)</strong>, aur <strong>做饭 / 睡觉 / 认识 (cooking, sleeping, meeting)</strong>.
+      Same official exam layout: <strong>A/B/C photo scenes</strong>, <strong>A–E matching</strong>, aur <strong>Grammar/Q&A</strong>.
+    </p>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:20px;">
+      <div style="background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:12px;">
+        <div style="font-size:11px; color:var(--muted); font-weight:700;">听力一 (A/B/C Scenes)</div>
+        <div style="font-size:17px; font-weight:800;">5 Questions</div>
+      </div>
+      <div style="background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:12px;">
+        <div style="font-size:11px; color:var(--muted); font-weight:700;">听力二 (Audio → A–E)</div>
+        <div style="font-size:17px; font-weight:800;">5 Dialogues</div>
+      </div>
+      <div style="background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:12px;">
+        <div style="font-size:11px; color:var(--muted); font-weight:700;">阅读一 (Text → A–E)</div>
+        <div style="font-size:17px; font-weight:800;">5 Sentences</div>
+      </div>
+      <div style="background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:12px;">
+        <div style="font-size:11px; color:var(--muted); font-weight:700;">阅读二 (Q&A / Grammar)</div>
+        <div style="font-size:17px; font-weight:800;">8 Questions</div>
+      </div>
+    </div>
+    <button class="btn-pri" type="button" onclick="startTest()">Start HSK 1 (L1–L6) Test →</button>
+  </div>
+
+  <div id="testLayout" class="grid-main hidden">
+    <div class="card">
+      <div class="part-bar">
+        <div id="partTitle" class="part-title"></div>
+        <div id="qMeta" class="q-meta"></div>
+      </div>
+      <div id="stage"></div>
+      <div class="nav-bar">
+        <button id="prevBtn" class="btn-sec" type="button" onclick="prevItem()">← Previous</button>
+        <button id="nextBtn" class="btn-pri" type="button" onclick="nextItem()">Next →</button>
+      </div>
+    </div>
+
+    <div class="card side">
+      <h3>Navigator</h3>
+      <div class="side-lbl">听力 Listening</div>
+      <div id="navListen" class="nav-grid"></div>
+      <div class="side-lbl">阅读 Reading</div>
+      <div id="navRead" class="nav-grid"></div>
+      <button class="btn-pri" type="button" style="width:100%; margin-top:16px; background:#059669;" onclick="finishTest()">Submit Test</button>
+    </div>
+  </div>
+
+  <div id="resultCard" class="card hidden">
+    <div class="banner">
+      <div>
+        <div style="font-size:12px; opacity:.85; font-weight:700;">HSK 1 (Lessons 1–6) Score</div>
+        <div id="scoreBig" style="font-size:36px; font-weight:900;">0 / 200</div>
+      </div>
+      <div style="display:flex; gap:12px;">
+        <div style="background:rgba(255,255,255,.12); padding:10px 16px; border-radius:10px; text-align:center;">
+          <div style="font-size:11px; opacity:.8;">听力 Listening</div>
+          <div id="scoreL" style="font-size:20px; font-weight:800;">0/100</div>
+        </div>
+        <div style="background:rgba(255,255,255,.12); padding:10px 16px; border-radius:10px; text-align:center;">
+          <div style="font-size:11px; opacity:.8;">阅读 Reading</div>
+          <div id="scoreR" style="font-size:20px; font-weight:800;">0/100</div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <h2 style="font-size:19px; font-weight:800;">Answer Review</h2>
+      <button class="btn-sec" type="button" onclick="restartTest()">↻ Retake</button>
+    </div>
+    <div id="reviewList"></div>
+  </div>
+</div>
+
+<script>
+const SVG_SCENES = {
+  eatRice: `<svg viewBox="0 0 400 175" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;">
+    <defs><linearGradient id="bgRice" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b2f2f"/><stop offset="100%" stop-color="#6b4f3a"/></linearGradient></defs>
+    <rect width="400" height="175" fill="url(#bgRice)"/>
+    <rect x="0" y="120" width="400" height="55" fill="#9a6332"/>
+    <path d="M120 124 Q130 78 168 78 Q206 78 216 124 Z" fill="#f3e8d2"/>
+    <circle cx="168" cy="54" r="24" fill="#f7d7be"/>
+    <path d="M142 52 Q168 18 194 52 Q196 30 168 24 Q140 30 142 52Z" fill="#1f1b18"/>
+    <ellipse cx="159" cy="54" rx="2.5" ry="2.2" fill="#1f1b18"/><ellipse cx="177" cy="54" rx="2.5" ry="2.2" fill="#1f1b18"/>
+    <path d="M222 104 Q256 76 290 104 Z" fill="#ffffff"/>
+    <path d="M218 104 Q218 134 256 134 Q294 134 294 104 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+    <line x1="186" y1="68" x2="262" y2="96" stroke="#6b3f1d" stroke-width="3.2" stroke-linecap="round"/>
+  </svg>`,
+  cry: `<svg viewBox="0 0 400 175" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;">
+    <rect width="400" height="175" fill="#cbd5e1"/>
+    <path d="M135 175 Q148 104 200 104 Q252 104 265 175 Z" fill="#94a3b8"/>
+    <circle cx="200" cy="68" r="29" fill="#f5d0b5"/>
+    <path d="M170 64 Q200 24 230 64 Q232 36 200 32 Q168 36 170 64Z" fill="#1e293b"/>
+    <path d="M182 66 Q188 71 194 66" stroke="#1e293b" stroke-width="2.5" fill="none"/><path d="M206 66 Q212 71 218 66" stroke="#1e293b" stroke-width="2.5" fill="none"/>
+    <path d="M186 73 Q182 86 187 96" stroke="#38bdf8" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </svg>`,
+  happyTea: `<svg viewBox="0 0 400 175" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;">
+    <rect width="400" height="175" fill="#3e3128"/>
+    <rect x="0" y="124" width="400" height="51" fill="#8c5a32"/>
+    <path d="M115 124 Q128 76 168 76 Q208 76 221 124 Z" fill="#fef3c7"/>
+    <circle cx="168" cy="54" r="24" fill="#f7d7be"/>
+    <path d="M142 52 Q168 18 194 52 Q196 30 168 24 Q140 30 142 52Z" fill="#1f1b18"/>
+    <path d="M157 63 Q168 74 179 63" stroke="#dc2626" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+    <ellipse cx="268" cy="126" rx="34" ry="8" fill="#e2e8f0"/>
+    <path d="M244 96 L292 96 L286 124 L250 124 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+    <ellipse cx="268" cy="96" rx="24" ry="5" fill="#84a946"/>
+  </svg>`,
+  drinkWater: `<svg viewBox="0 0 400 175" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;">
+    <rect width="400" height="175" fill="#bae6fd"/>
+    <rect x="0" y="128" width="400" height="47" fill="#e2e8f0"/>
+    <path d="M126 128 Q138 78 176 78 Q214 78 226 128 Z" fill="#2563eb"/>
+    <circle cx="176" cy="54" r="24" fill="#f5cfa0"/>
+    <polygon points="248,80 284,80 278,132 254,132" fill="#ffffff" fill-opacity="0.6" stroke="#0284c7" stroke-width="2"/>
+    <polygon points="251,98 281,98 277,130 255,130" fill="#38bdf8" fill-opacity="0.75"/>
+  </svg>`,
+  studyBook: `<svg viewBox="0 0 400 175" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;">
+    <rect width="400" height="175" fill="#e2e8f0"/>
+    <rect x="0" y="122" width="400" height="53" fill="#a16207"/>
+    <path d="M108 122 Q120 74 156 74 Q192 74 204 122 Z" fill="#4f46e5"/>
+    <circle cx="156" cy="50" r="22" fill="#f5d0b5"/>
+    <path d="M210 100 Q248 92 280 104 Q312 92 348 100 L348 142 Q312 134 280 146 Q248 134 210 142 Z" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+    <line x1="280" y1="104" x2="280" y2="146" stroke="#94a3b8" stroke-width="2"/>
+  </svg>`,
+  greetTeacher: `<svg viewBox="0 0 400 175" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;">
+    <rect width="400" height="175" fill="#fef3c7"/>
+    <rect x="200" y="18" width="176" height="96" rx="6" fill="#14532d" stroke="#78350f" stroke-width="6"/>
+    <path d="M126 175 Q138 96 170 96 Q202 96 214 175 Z" fill="#1e3a8a"/>
+    <circle cx="170" cy="68" r="24" fill="#f5d0b5"/>
+    <path d="M36 175 Q46 112 76 112 Q106 112 116 175 Z" fill="#f97316"/>
+    <circle cx="76" cy="86" r="21" fill="#f5d0b5"/>
+  </svg>`,
+  sleepBed: `<svg viewBox="0 0 400 175" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;">
+    <rect width="400" height="175" fill="#1e1b4b"/>
+    <circle cx="320" cy="40" r="20" fill="#fef08a"/>
+    <rect x="44" y="96" width="312" height="46" rx="8" fill="#4338ca"/>
+    <rect x="58" y="82" width="76" height="22" rx="6" fill="#f8fafc"/>
+    <circle cx="102" cy="86" r="18" fill="#f5d0b5"/>
+    <path d="M140 84 Q240 80 344 98 L344 134 L140 134 Z" fill="#818cf8"/>
+    <path d="M235 48 L255 48 L235 66 L255 66" stroke="#c7d2fe" stroke-width="3" fill="none"/>
+  </svg>`,
+  speakChat: `<svg viewBox="0 0 400 175" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;">
+    <rect width="400" height="175" fill="#ecfeff"/>
+    <path d="M74 175 Q84 106 118 106 Q152 106 162 175 Z" fill="#0284c7"/>
+    <circle cx="118" cy="78" r="24" fill="#f5d0b5"/>
+    <path d="M238 175 Q248 106 282 106 Q316 106 326 175 Z" fill="#0d9488"/>
+    <circle cx="282" cy="78" r="24" fill="#f5d0b5"/>
+    <rect x="148" y="24" width="104" height="44" rx="14" fill="#ffffff" stroke="#0284c7" stroke-width="2.5"/>
+    <circle cx="176" cy="46" r="4" fill="#0284c7"/><circle cx="200" cy="46" r="4" fill="#0284c7"/><circle cx="224" cy="46" r="4" fill="#0284c7"/>
+  </svg>`,
+  meetHand: `<svg viewBox="0 0 240 140" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;">
+    <rect width="240" height="140" fill="#fef2f2"/>
+    <path d="M36 140 Q46 88 78 88 Q110 88 120 140 Z" fill="#2563eb"/>
+    <circle cx="78" cy="60" r="20" fill="#f5d0b5"/>
+    <path d="M120 140 Q130 88 162 88 Q194 88 204 140 Z" fill="#ec4899"/>
+    <circle cx="162" cy="60" r="20" fill="#f5d0b5"/>
+    <rect x="102" y="96" width="36" height="16" rx="8" fill="#f5d0b5"/>
+  </svg>`,
+  foodDish: `<svg viewBox="0 0 240 140" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;">
+    <rect width="240" height="140" fill="#f0fdf4"/>
+    <ellipse cx="120" cy="86" rx="72" ry="26" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+    <circle cx="96" cy="76" r="14" fill="#22c55e"/><circle cx="120" cy="70" r="15" fill="#16a34a"/><circle cx="144" cy="78" r="13" fill="#ef4444"/>
+  </svg>`,
+  chinaFlag: `<svg viewBox="0 0 240 140" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;">
+    <rect width="240" height="140" fill="#f1f5f9"/>
+    <rect x="34" y="22" width="172" height="96" rx="6" fill="#dc2626"/>
+    <polygon points="74,42 79,57 95,57 82,66 87,81 74,72 61,81 66,66 53,57 69,57" fill="#facc15"/>
+  </svg>`,
+  goodbyeWave: `<svg viewBox="0 0 240 140" xmlns="http://www.w3.org/2000/svg" style="width:100%;display:block;">
+    <rect width="240" height="140" fill="#fee2e2"/>
+    <path d="M48 140 Q58 88 86 88 Q114 88 124 140 Z" fill="#0284c7"/>
+    <circle cx="86" cy="60" r="20" fill="#f5d0b5"/>
+    <path d="M116 100 L144 64" stroke="#0284c7" stroke-width="11" stroke-linecap="round"/>
+  </svg>`
+};
+
+const ITEMS = [
+  // Listening Part 1 (5 A/B/C scenes covering L1-L6)
+  {
+    id: 1, section: "listening", type: "pic3",
+    part: "听力一 • 听一句话，选择正确图片 (L1–L6)",
+    audio: "我想吃米饭。", py: "Wǒ xiǎng chī mǐfàn.",
+    pics: [
+      { key: "A", svg: SVG_SCENES.eatRice },
+      { key: "B", svg: SVG_SCENES.cry },
+      { key: "C", svg: SVG_SCENES.sleepBed }
+    ],
+    correct: 0, exp: "'想吃米饭' (chawal khana chahta hoon) → A."
+  },
+  {
+    id: 2, section: "listening", type: "pic3",
+    part: "听力一 • 听一句话，选择正确图片 (L1–L6)",
+    audio: "我喜欢喝茶。", py: "Wǒ xǐhuan hē chá.",
+    pics: [
+      { key: "A", svg: SVG_SCENES.drinkWater },
+      { key: "B", svg: SVG_SCENES.happyTea },
+      { key: "C", svg: SVG_SCENES.studyBook }
+    ],
+    correct: 1, exp: "'喝茶' (chai peena) → B."
+  },
+  {
+    id: 3, section: "listening", type: "pic3",
+    part: "听力一 • 听一句话，选择正确图片 (L1–L6)",
+    audio: "他现在想睡觉。", py: "Tā xiànzài xiǎng shuìjiào.",
+    pics: [
+      { key: "A", svg: SVG_SCENES.greetTeacher },
+      { key: "B", svg: SVG_SCENES.eatRice },
+      { key: "C", svg: SVG_SCENES.sleepBed }
+    ],
+    correct: 2, exp: "'睡觉' (sona) → C."
+  },
+  {
+    id: 4, section: "listening", type: "pic3",
+    part: "听力一 • 听一句话，选择正确图片 (L1–L6)",
+    audio: "我会说汉语。", py: "Wǒ huì shuō Hànyǔ.",
+    pics: [
+      { key: "A", svg: SVG_SCENES.speakChat },
+      { key: "B", svg: SVG_SCENES.cry },
+      { key: "C", svg: SVG_SCENES.drinkWater }
+    ],
+    correct: 0, exp: "'会说汉语' (Chinese bol sakta hoon) → A."
+  },
+  {
+    id: 5, section: "listening", type: "pic3",
+    part: "听力一 • 听一句话，选择正确图片 (L1–L6)",
+    audio: "王老师，您好！", py: "Wáng lǎoshī, nín hǎo!",
+    pics: [
+      { key: "A", svg: SVG_SCENES.sleepBed },
+      { key: "B", svg: SVG_SCENES.greetTeacher },
+      { key: "C", svg: SVG_SCENES.eatRice }
+    ],
+    correct: 1, exp: "Teacher ko salam → B."
+  },
+
+  // Listening Part 2 (5 dialogues -> A-E)
+  {
+    id: 6, section: "listening", type: "match5",
+    part: "听力二 • 听对话，选择最匹配的图片 (6–10)",
+    gallery: [
+      { key: "A", svg: SVG_SCENES.happyTea },
+      { key: "B", svg: SVG_SCENES.studyBook },
+      { key: "C", svg: SVG_SCENES.sleepBed },
+      { key: "D", svg: SVG_SCENES.meetHand },
+      { key: "E", svg: SVG_SCENES.goodbyeWave }
+    ],
+    rows: [
+      { q: 6, zh: "女：你想喝什么？ 男：我想喝茶。", py: "Wǒ xiǎng hē chá.", ans: "A" },
+      { q: 7, zh: "女：你学习什么？ 男：我学习汉语。", py: "Wǒ xuéxí Hànyǔ.", ans: "B" },
+      { q: 8, zh: "男：你现在做什么？ 女：我想睡觉。", py: "Wǒ xiǎng shuìjiào.", ans: "C" },
+      { q: 9, zh: "男：很高兴认识你！ 女：我也认识你。", py: "Rènshi nǐ.", ans: "D" },
+      { q: 10, zh: "男：谢谢！ 女：不客气，再见！", py: "Zàijiàn!", ans: "E" }
+    ],
+    exp: "6→A, 7→B, 8→C, 9→D, 10→E."
+  },
+
+  // Reading Part 1 (5 sentences -> A-E)
+  {
+    id: 7, section: "reading", type: "readMatch5",
+    part: "阅读一 • 选出对应的图片 (11–15)",
+    gallery: [
+      { key: "A", svg: SVG_SCENES.foodDish },
+      { key: "B", svg: SVG_SCENES.drinkWater },
+      { key: "C", svg: SVG_SCENES.speakChat },
+      { key: "D", svg: SVG_SCENES.chinaFlag },
+      { key: "E", svg: SVG_SCENES.sleepBed }
+    ],
+    rows: [
+      { q: 11, zh: "我喜欢吃菜。", py: "Wǒ xǐhuan chī cài.", ans: "A" },
+      { q: 12, zh: "他不想喝水。", py: "Tā bù xiǎng hē shuǐ.", ans: "B" },
+      { q: 13, zh: "她会说汉语。", py: "Tā huì shuō Hànyǔ.", ans: "C" },
+      { q: 14, zh: "我是中国人。", py: "Wǒ shì Zhōngguórén.", ans: "D" },
+      { q: 15, zh: "我想睡觉了。", py: "Wǒ xiǎng shuìjiào le.", ans: "E" }
+    ],
+    exp: "11→A, 12→B, 13→C, 14→D, 15→E."
+  },
+
+  // Reading Part 2 (8 balanced MCQs covering L1-L6)
+  {
+    id: 8, section: "reading", type: "mcq",
+    part: "阅读二 • 词汇与语法 (L1–L6)",
+    zh: "____ 是什么书？", py: "____ shì shénme shū?",
+    opts: ["这 (zhè)", "谁 (shéi)", "哪 (nǎ)"], correct: 0,
+    exp: "Qareeb ki cheez ke liye '这' (yeh) aata hai."
+  },
+  {
+    id: 9, section: "reading", type: "mcq",
+    part: "阅读二 • 词汇与语法 (L1–L6)",
+    zh: "你会 ____ 汉语吗？", py: "Nǐ huì ____ Hànyǔ ma?",
+    opts: ["说 (shuō)", "喝 (hē)", "睡 (shuì)"], correct: 0,
+    exp: "Zaban bolne ke liye '说' (bolna) aata hai."
+  },
+  {
+    id: 10, section: "reading", type: "mcq",
+    part: "阅读二 • 词汇与语法 (L1–L6)",
+    zh: "我喜欢 ____ 茶。", py: "Wǒ xǐhuan ____ chá.",
+    opts: ["喝 (hē)", "吃 (chī)", "叫 (jiào)"], correct: 0,
+    exp: "Chai peene ke liye '喝' aata hai."
+  },
+  {
+    id: 11, section: "reading", type: "mcq",
+    part: "阅读二 • 否定句 (L1–L6)",
+    zh: "我 ____ 老师，我是学生。", py: "Wǒ ____ lǎoshī, wǒ shì xuésheng.",
+    opts: ["不是 (bú shì)", "没是 (méi shì)", "不叫 (bú jiào)"], correct: 0,
+    exp: "'是' ki nafi '不是' hoti hai."
+  },
+  {
+    id: 12, section: "reading", type: "mcq",
+    part: "阅读二 • 国籍与身份 (L1–L6)",
+    zh: "你是 ____ 国人？", py: "Nǐ shì ____ guó rén?",
+    opts: ["哪 (nǎ)", "那 (nà)", "谁 (shéi)"], correct: 0,
+    exp: "Mulk poochhne ke liye '哪国人' sahi hai."
+  },
+  {
+    id: 13, section: "reading", type: "mcq",
+    part: "阅读二 • 语气助词 (L1–L6)",
+    zh: "她会说汉语，我 ____ 会说。", py: "Tā huì shuō Hànyǔ, wǒ ____ huì shuō.",
+    opts: ["也 (yě)", "吗 (ma)", "什么 (shénme)"], correct: 0,
+    exp: "'也' (bhi) '会' se pehle aata hai."
+  },
+  {
+    id: 14, section: "reading", type: "mcq",
+    part: "阅读二 • 对话选择 (L1–L6)",
+    zh: "A：对不起！<br>B：________", py: "A: Duìbuqǐ! — B: ________",
+    opts: ["没关系 (Méi guānxi)", "不客气 (Bú kèqi)", "我叫李月"], correct: 0,
+    exp: "Maafi ke jawab mein '没关系' aata hai."
+  },
+  {
+    id: 15, section: "reading", type: "mcq",
+    part: "阅读二 • 声调规则 (L1–L6)",
+    zh: "“你好” (nǐ + hǎo) bolne mein kaise sunai deta hai?", py: "Tone sandhi check",
+    opts: ["ní hǎo (2nd + 3rd)", "nǐ hǎo (3rd + 3rd)", "nì hǎo (4th + 3rd)"], correct: 0,
+    exp: "Do 3rd tones aik saath aayein to pehli 2nd tone ban jati hai."
+  }
+];
+
+let cur = 0, answers = {}, showScript = false, pinyinOn = true, secLeft = 30 * 60, timerId = null;
+
+function togglePinyin() {
+  pinyinOn = !pinyinOn;
+  document.body.classList.toggle("no-pinyin", !pinyinOn);
+  const b = document.getElementById("pinyinBtn");
+  b.textContent = pinyinOn ? "Pinyin: ON" : "Pinyin: OFF";
+  b.classList.toggle("active", pinyinOn);
+}
+
+function startTest() {
+  try {
+    const startCard = document.getElementById("startCard");
+    const testLayout = document.getElementById("testLayout");
+    const timerBox = document.getElementById("timerBox");
+    if (startCard) startCard.classList.add("hidden");
+    if (testLayout) testLayout.classList.remove("hidden");
+    if (timerBox) timerBox.classList.remove("hidden");
+    buildNav();
+    renderItem();
+  clearInterval(timerId);
+  timerId = setInterval(() => {
+    secLeft--;
+    if (secLeft <= 0) { finishTest(); return; }
+    const m = String(Math.floor(secLeft / 60)).padStart(2, "0");
+    const s = String(secLeft % 60).padStart(2, "0");
+    const tt = document.getElementById("timerTxt");
+    if (tt) tt.textContent = `${m}:${s}`;
+  }, 1000);
+  } catch (err) {
+    console.error("startTest error:", err);
+    alert("Test start error: " + err.message);
+  }
+}
+
+function isAnswered(i) {
+  const it = ITEMS[i];
+  if (it.type === "pic3" || it.type === "mcq") return answers[i] !== undefined;
+  const map = answers[i] || {};
+  return it.rows.every(r => map[r.q] !== undefined);
+}
+
+function buildNav() {
+  const l = document.getElementById("navListen"), r = document.getElementById("navRead");
+  l.innerHTML = ""; r.innerHTML = "";
+  ITEMS.forEach((it, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "nav-item"; b.id = "nav-" + i;
+    b.textContent = it.type.includes("match") ? `L${it.id}` : it.id;
+    b.onclick = () => { stopSpeech(); cur = i; renderItem(); };
+    (it.section === "listening" ? l : r).appendChild(b);
+  });
+}
+
+function syncNav() {
+  ITEMS.forEach((_, i) => {
+    const b = document.getElementById("nav-" + i);
+    if (!b) return;
+    b.classList.toggle("cur", i === cur);
+    b.classList.toggle("done", isAnswered(i));
+  });
+}
+
+function stopSpeech() {
+  try { if ("speechSynthesis" in window && window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
+  const card = document.getElementById("audioBox");
+  if (card) card.classList.remove("playing");
+}
+
+function playFromEl(el) {
+  speakText(decodeURIComponent(el.dataset.speak || ""), parseFloat(el.dataset.rate || "1"), parseInt(el.dataset.rep || "1", 10));
+}
+
+function speakText(text, rate = 1.0, repeat = 1) {
+  if (!("speechSynthesis" in window)) return;
+  stopSpeech();
+  const card = document.getElementById("audioBox");
+  if (card) card.classList.add("playing");
+  let count = 0;
+  function step() {
+    if (count >= repeat) { stopSpeech(); return; }
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "zh-CN"; u.rate = rate;
+    u.onend = () => { count++; setTimeout(step, 400); };
+    window.speechSynthesis.speak(u);
+  }
+  step();
+}
+
+function renderItem() {
+  showScript = false;
+  const it = ITEMS[cur];
+  document.getElementById("partTitle").textContent = it.part;
+  document.getElementById("qMeta").textContent = `Section ${cur + 1} / ${ITEMS.length}`;
+  const st = document.getElementById("stage");
+
+  if (it.type === "pic3") {
+    const picked = answers[cur];
+    st.innerHTML = `
+      <div id="audioBox" class="audio-card">
+        <div class="audio-row">
+          <button class="btn-audio" type="button" data-speak="${encodeURIComponent(it.audio)}" data-rate="1" data-rep="2" onclick="playFromEl(this)">🔊 Play (2x)</button>
+          <button class="btn-audio ghost" type="button" data-speak="${encodeURIComponent(it.audio)}" data-rate="0.75" data-rep="1" onclick="playFromEl(this)">🐢 Slow</button>
+          <button class="btn-audio ghost" type="button" onclick="toggleSc()">📄 Script</button>
+          <div class="wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div id="scBox" class="script-panel"><strong>${it.audio}</strong> <div class="py">${it.py}</div></div>
+      </div>
+      <div class="pic-stack">
+        ${it.pics.map((p, idx) => `
+          <div class="pic-choice ${picked === idx ? "selected" : ""}" onclick="pickPic3(${idx})">
+            <div class="pic-badge">${p.key}</div>
+            ${p.svg}
+          </div>
+        `).join("")}
+      </div>
+    `;
+  } else if (it.type === "match5" || it.type === "readMatch5") {
+    const map = answers[cur] || {}, used = new Set(Object.values(map)), isAudio = it.type === "match5";
+    st.innerHTML = `
+      <div class="gallery-5">
+        ${it.gallery.map(g => `
+          <div class="gallery-tile ${used.has(g.key) ? "used" : ""}">
+            <div class="tile-letter">${g.key}</div>
+            ${g.svg}
+          </div>
+        `).join("")}
+      </div>
+      <div class="match-list">
+        ${it.rows.map(r => `
+          <div class="match-row">
+            <div class="match-top">
+              <strong>#${r.q}</strong>
+              ${isAudio ? `<button class="mini-play" type="button" data-speak="${encodeURIComponent(r.zh)}" data-rate="1" data-rep="1" onclick="playFromEl(this)">🔊 Listen</button>` : `<span style="font-size:15px;font-weight:800;">${r.zh}</span>`}
+            </div>
+            ${isAudio ? `<div class="py" style="display:${showScript ? "block" : "none"};">${r.zh} (${r.py})</div>` : `<div class="py">${r.py}</div>`}
+            <div class="letter-pills">
+              ${["A","B","C","D","E"].map(L => `<button type="button" class="lpill ${map[r.q] === L ? "active" : ""}" onclick="pickMatch(${r.q},'${L}')">${L}</button>`).join("")}
+            </div>
+          </div>
+        `).join("")}
+      </div>
+      ${isAudio ? `<div style="margin-top:10px;"><button class="btn-audio ghost" type="button" onclick="toggleMatchScript()">📄 Show / Hide Dialogue Text</button></div>` : ""}
+    `;
+  } else {
+    const picked = answers[cur];
+    st.innerHTML = `
+      <div class="stem-box">
+        <div class="stem-zh">${it.zh}</div>
+        <div class="py">${it.py}</div>
+      </div>
+      <div class="opts">
+        ${it.opts.map((o, idx) => `
+          <div class="opt ${picked === idx ? "selected" : ""}" onclick="pickMcq(${idx})">
+            <div class="opt-key">${["A","B","C"][idx]}</div>
+            <div style="font-size:17px;font-weight:700;">${o}</div>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+  document.getElementById("prevBtn").disabled = cur === 0;
+  document.getElementById("nextBtn").textContent = cur === ITEMS.length - 1 ? "Submit ✓" : "Next →";
+  syncNav();
+}
+
+function toggleSc() { showScript = !showScript; const el = document.getElementById("scBox"); if (el) el.classList.toggle("show", showScript); }
+function toggleMatchScript() { showScript = !showScript; document.querySelectorAll(".match-row .py").forEach(el => el.style.display = showScript ? "block" : "none"); }
+function pickPic3(idx) { answers[cur] = idx; renderItem(); }
+function pickMcq(idx) { answers[cur] = idx; renderItem(); }
+function pickMatch(qNum, letter) { if (!answers[cur]) answers[cur] = {}; answers[cur][qNum] = letter; renderItem(); }
+function prevItem() { if (cur > 0) { stopSpeech(); cur--; renderItem(); } }
+function nextItem() { stopSpeech(); if (cur < ITEMS.length - 1) { cur++; renderItem(); } else finishTest(); }
+
+function finishTest() {
+  stopSpeech(); clearInterval(timerId);
+  let lPts = 0, lMax = 0, rPts = 0, rMax = 0;
+  const rev = document.getElementById("reviewList"); rev.innerHTML = "";
+  ITEMS.forEach((it, i) => {
+    let ok = false, detail = "";
+    if (it.type === "pic3" || it.type === "mcq") {
+      const max = it.type === "pic3" ? 20 : 12.5;
+      if (it.section === "listening") lMax += max; else rMax += max;
+      ok = answers[i] === it.correct;
+      if (ok) { if (it.section === "listening") lPts += max; else rPts += max; }
+      const keys = ["A","B","C"];
+      detail = `Your: ${answers[i] !== undefined ? keys[answers[i]] : "-"} | Correct: ${keys[it.correct]}`;
+    } else {
+      const map = answers[i] || {}; let c = 0;
+      it.rows.forEach(r => { if (map[r.q] === r.ans) c++; });
+      const max = it.rows.length * 4, got = c * 4;
+      if (it.section === "listening") { lMax += max; lPts += got; } else { rMax += max; rPts += got; }
+      ok = c === it.rows.length;
+      detail = `Matched ${c}/${it.rows.length}`;
+    }
+    const div = document.createElement("div");
+    div.className = "review-card " + (ok ? "ok" : "bad");
+    div.innerHTML = `<div style="font-weight:800;">${it.part} — <span style="color:${ok?"var(--ok)":"var(--bad)"}">${ok?"✓":"✗"}</span></div>
+      <div style="font-size:13px;margin-top:4px;">${detail}</div>
+      <div class="exp">${it.exp}</div>`;
+    rev.appendChild(div);
+  });
+  const lScore = Math.round((lPts / lMax) * 100), rScore = Math.round((rPts / rMax) * 100);
+  document.getElementById("scoreL").textContent = `${lScore}/100`;
+  document.getElementById("scoreR").textContent = `${rScore}/100`;
+  document.getElementById("scoreBig").textContent = `${lScore + rScore} / 200`;
+  document.getElementById("testLayout").classList.add("hidden");
+  document.getElementById("timerBox").classList.add("hidden");
+  document.getElementById("resultCard").classList.remove("hidden");
+}
+
+function restartTest() { cur = 0; answers = {}; secLeft = 30 * 60; document.getElementById("resultCard").classList.add("hidden"); startTest(); }
+
+window.addEventListener("error", function(e) {
+  const b = document.getElementById("errBanner");
+  if (b) {
+    b.classList.remove("hidden");
+    b.textContent = "JS Error: " + (e.message || "Unknown error") + (e.lineno ? " (line " + e.lineno + ")" : "");
+  }
+});
+
+document.addEventListener("DOMContentLoaded", function() {
+  const btn = document.querySelector("#startCard .btn-pri");
+  if (btn) {
+    btn.addEventListener("click", function(ev) {
+      ev.preventDefault();
+      startTest();
+    });
+  }
+});
+window.startTest = startTest;
+window.restartTest = restartTest;
+window.togglePinyin = togglePinyin;
+</script>
+</body>
+</html>
